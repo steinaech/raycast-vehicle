@@ -29,7 +29,6 @@ const BUILD_UP_MAX_SPEED := 80.0 / VehicleMath.KMH_PER_METRE_PER_SECOND
 const LIMIT_GROWTH := 1.1
 const LIMIT_GROWTH_TIME := 0.02
 const MIN_THROTTLE_LIMIT := 0.15
-const BRAKE_BUILD_UP_TIME := 0.3
 ## Below this the brake key is full at once, so the vehicle holds on a slope.
 const FULL_BRAKE_SPEED := 2.0
 
@@ -38,6 +37,8 @@ const FULL_BRAKE_SPEED := 2.0
 @export var enabled := true
 ## Builds keyboard throttle and brake up to what the tires pass on.
 @export var pedal_ramps := true
+## Seconds the brake key takes to reach the tires' peak. 0 bites at once.
+@export_range(0.0, 1.0, 0.01, "suffix:s") var brake_build_up_time := 0.08
 ## Holds the brake while the vehicle stands and no pedal is pressed.
 @export var hold_at_standstill := true
 @export_range(0.0, 2.0, 0.05, "suffix:m/s") var hold_speed := 0.3
@@ -156,18 +157,18 @@ func _ramp_brake(pedal: float, delta: float) -> float:
 	if not pedal_ramps or not _is_on_keys or absf(vehicle.travel_speed) < FULL_BRAKE_SPEED:
 		return pedal
 	_brake_held += delta
-	var share := _brake_held / BRAKE_BUILD_UP_TIME
+	var share := _brake_held / brake_build_up_time if brake_build_up_time > 0.0 else 1.0
 	if share >= 1.0 and vehicle.assists.brakes > 0.0:
 		return pedal # The anti-lock brakes hold each wheel at its peak from here.
 	return minf(pedal, _brake_at_peak() * minf(share, 1.0))
 
 
-## The pedal at which the braked wheels together get their peak torque.
+## The pedal at which the braked wheels together get all the brake torque their tires pass on.
 func _brake_at_peak() -> float:
 	var peak := 0.0
 	var available := 0.0
 	for axle in vehicle.axles:
 		if axle.settings.brake_share > 0.0:
-			peak += axle.left.peak_torque() + axle.right.peak_torque()
+			peak += axle.left.peak_brake_torque() + axle.right.peak_brake_torque()
 			available += VehicleAxle.WHEELS * vehicle.settings.max_brake_torque * axle.settings.brake_share
 	return clampf(peak / available, 0.0, 1.0) if available > 0.0 else 1.0

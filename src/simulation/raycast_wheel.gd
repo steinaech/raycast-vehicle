@@ -98,6 +98,8 @@ var _longitudinal_grip := 0.0
 var _lateral_grip := 0.0
 ## Side grip before the friction circle.
 var _cornering_grip := 0.0
+## The tire's braking_grip while the foot brake slows the wheel, otherwise 1.
+var _braking_grip := 1.0
 ## The anti-lock brakes keep the wheel within its peak in this step.
 var _is_anti_locked := false
 
@@ -125,6 +127,11 @@ func compression() -> float:
 ## The most torque the tire passes on to the ground right now, N·m.
 func peak_torque() -> float:
 	return _longitudinal_peak_grip * suspension_force * radius
+
+
+## The most foot brake torque the tire passes on, N·m.
+func peak_brake_torque() -> float:
+	return peak_torque() * settings.tire.braking_grip
 
 
 ## rad/s of a part that turns with the road, such as an engine behind a closed clutch: road
@@ -250,7 +257,7 @@ func _limit_brake(foot_brake_torque: float, handbrake_torque: float, assists: Ve
 	if assists.anti_lock > 0.0 and is_grounded:
 		var cornering := minf(absf(_cornering_grip) / _lateral_peak_grip, 1.0)
 		var share := maxf(sqrt(1.0 - cornering * cornering), MIN_CORNERING_BRAKE_SHARE)
-		var peak := peak_torque() * lerpf(1.0, share, assists.cornering_brakes)
+		var peak := peak_brake_torque() * lerpf(1.0, share, assists.cornering_brakes)
 		var limited := VehicleMath.fade(foot_brake_torque, minf(foot_brake_torque, peak), assists.anti_lock)
 		is_anti_lock_active = limited < foot_brake_torque and absf(forward_speed) >= HOLD_SPEED
 		is_within_peak = limited <= peak
@@ -260,6 +267,8 @@ func _limit_brake(foot_brake_torque: float, handbrake_torque: float, assists: Ve
 			drive_torque = VehicleMath.fade(drive_torque, 0.0, assists.anti_lock)
 	_is_anti_locked = is_within_peak and foot_brake_torque > 0.0 and foot_brake_torque >= handbrake_torque
 	brake_torque = maxf(foot_brake_torque, handbrake_torque)
+	var is_foot_braking := foot_brake_torque > 0.0 and foot_brake_torque >= handbrake_torque
+	_braking_grip = settings.tire.braking_grip if is_foot_braking else 1.0
 
 
 func _apply_tire_force(vehicle: RaycastVehicle, assists: VehicleAssistState, delta: float) -> void:
@@ -271,9 +280,23 @@ func _apply_tire_force(vehicle: RaycastVehicle, assists: VehicleAssistState, del
 	force = contact_normal * tire_load * _upright_share(vehicle.global_basis.y) \
 		+ _forward * (_longitudinal_grip + rolling) * tire_load \
 		+ _right * _lateral_grip * tire_load
-	vehicle.apply_force(force, contact_point - vehicle.global_position)
+	_push_vehicle(vehicle)
 	if ground_body and not ground_body.freeze:
 		ground_body.apply_force(-force, contact_point - ground_body.global_position)
+
+
+## Hands the tire's force to the body. Braking beyond what a real tire holds acts level with the
+## centre of mass.
+func _push_vehicle(vehicle: RaycastVehicle) -> void:
+	var arm := contact_point - vehicle.global_position
+	if _braking_grip <= 1.0:
+		vehicle.apply_force(force, arm)
+		return
+	var extra_braking := _forward * _longitudinal_grip * (1.0 - 1.0 / _braking_grip) * suspension_force
+	var up := vehicle.global_basis.y
+	var rise := (vehicle.to_global(vehicle.center_of_mass) - contact_point).dot(up)
+	vehicle.apply_force(force - extra_braking, arm)
+	vehicle.apply_force(extra_braking, arm + up * rise)
 
 
 ## The share of the strut's force along the ground normal. On steep ground it goes by the
@@ -315,6 +338,9 @@ func _update_grip(drift_grip: float, delta: float) -> void:
 	if is_holding:
 		target.y = -signf(forward_speed)
 	target *= _grip_factor
+	if target.y * forward_speed >= 0.0:
+		_braking_grip = 1.0 # The engine wins; a touch of brake must not help it pull.
+	target.y *= _braking_grip
 
 	# The force follows its target over the distance the tire slips.
 	_longitudinal_grip = VehicleMath.blend(_longitudinal_grip, target.y, absf(slip_speed) * delta / tire.longitudinal_relaxation_length)
@@ -365,7 +391,7 @@ func _apply_friction_circle(drift_intent: float) -> void:
 	drive_overload = 0.0
 	if not is_rolling:
 		return
-	var used := Vector2(_lateral_grip / _lateral_peak_grip, _longitudinal_grip / _longitudinal_peak_grip).length()
+	var used := Vector2(_lateral_grip / _lateral_peak_grip, _longitudinal_grip / (_longitudinal_peak_grip * _braking_grip)).length()
 	if drive_torque * forward_speed > 0.0:
 		drive_overload = used
 	if used > 1.0:
@@ -373,7 +399,7 @@ func _apply_friction_circle(drift_intent: float) -> void:
 		var share := 1.0 / used if _is_anti_locked else lerpf(1.0 / used, 1.0, drift_intent)
 		_longitudinal_grip *= share
 		_lateral_grip *= share
-	slip_ratio = settings.tire.slip_at_grip(absf(_longitudinal_grip) / _grip_factor) * signf(_longitudinal_grip)
+	slip_ratio = settings.tire.slip_at_grip(absf(_longitudinal_grip) / (_grip_factor * _braking_grip)) * signf(_longitudinal_grip)
 
 
 func _reset_tire() -> void:
