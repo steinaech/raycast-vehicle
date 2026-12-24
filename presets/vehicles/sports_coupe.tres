@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VehicleSettings" format=3]
+
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/settings/vehicle_settings.gd" id="settings"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/settings/vehicle_axle_settings.gd" id="axle"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/settings/combustion_drive_settings.gd" id="engine"]
+[ext_resource type="Resource" path="res://addons/raycast_vehicle/presets/tires/sport.tres" id="tire"]
+
+[sub_resource type="Resource" id="Front"]
+script = ExtResource("axle")
+position = 1.51
+tire = ExtResource("tire")
+
+[sub_resource type="Resource" id="Rear"]
+script = ExtResource("axle")
+position = -1.26
+tire = ExtResource("tire")
+drive_share = 1.0
+limited_slip = 0.5
+brake_share = 0.5
+handbrake_share = 1.0
+
+[sub_resource type="Resource" id="StraightSix"]
+script = ExtResource("engine")
+
+[resource]
+resource_name = "Sports Coupe"
+script = ExtResource("settings")
+axles = Array[ExtResource("axle")]([SubResource("Front"), SubResource("Rear")])
+drive = SubResource("StraightSix")

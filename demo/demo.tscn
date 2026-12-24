@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/raycast_vehicle.gd" id="vehicle"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/components/vehicle_driver_input.gd" id="input"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/components/vehicle_wheel_visuals.gd" id="visuals"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/surfaces/group_surface_provider.gd" id="provider"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/surfaces/vehicle_surface.gd" id="surface"]
+[ext_resource type="Resource" path="res://addons/raycast_vehicle/presets/vehicles/sports_coupe.tres" id="coupe"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+
+[sub_resource type="FastNoiseLite" id="Noise"]
+
+[sub_resource type="NoiseTexture2D" id="GroundTexture"]
+seamless = true
+noise = SubResource("Noise")
+
+[sub_resource type="StandardMaterial3D" id="Asphalt"]
+albedo_color = Color(0.45, 0.46, 0.48, 1)
+albedo_texture = SubResource("GroundTexture")
+uv1_scale = Vector3(40, 40, 40)
+
+[sub_resource type="StandardMaterial3D" id="Ice"]
+albedo_color = Color(0.7, 0.88, 1, 1)
+roughness = 0.15
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(800, 1, 800)
+
+[sub_resource type="PlaneMesh" id="GroundMesh"]
+material = SubResource("Asphalt")
+size = Vector2(800, 800)
+
+[sub_resource type="BoxShape3D" id="IceShape"]
+size = Vector3(40, 0.02, 40)
+
+[sub_resource type="BoxMesh" id="IceMesh"]
+material = SubResource("Ice")
+size = Vector3(40, 0.02, 40)
+
+[sub_resource type="BoxShape3D" id="RampShape"]
+size = Vector3(8, 0.4, 14)
+
+[sub_resource type="BoxMesh" id="RampMesh"]
+material = SubResource("Asphalt")
+size = Vector3(8, 0.4, 14)
+
+[sub_resource type="Resource" id="IceSurface"]
+script = ExtResource("surface")
+grip = 0.12
+
+[sub_resource type="Resource" id="Surfaces"]
+script = ExtResource("provider")
+surfaces = Dictionary[StringName, ExtResource("surface")]({
+&"Ice": SubResource("IceSurface")
+})
+
+[sub_resource type="BoxShape3D" id="BodyShape"]
+size = Vector3(1.8, 0.95, 4.4)
+
+[sub_resource type="StandardMaterial3D" id="Paint"]
+albedo_color = Color(0.85, 0.25, 0.15, 1)
+metallic = 0.3
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="LowerBody"]
+material = SubResource("Paint")
+size = Vector3(1.2, 0.5, 4.4)
+
+[sub_resource type="BoxMesh" id="Cabin"]
+material = SubResource("Paint")
+size = Vector3(1.1, 0.45, 2)
+
+[sub_resource type="StandardMaterial3D" id="Rubber"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+
+[sub_resource type="CylinderMesh" id="Tire"]
+material = SubResource("Rubber")
+top_radius = 0.35
+bottom_radius = 0.35
+height = 0.24
+
+[sub_resource type="BoxMesh" id="Spoke"]
+size = Vector3(0.26, 0.5, 0.08)
+
+[node name="Demo" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, 0.6, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+position = Vector3(0, -0.5, 0)
+shape = SubResource("GroundShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("GroundMesh")
+
+[node name="Ice" type="StaticBody3D" parent="." groups=["Ice"]]
+position = Vector3(50, 0, -60)
+
+[node name="Shape" type="CollisionShape3D" parent="Ice"]
+shape = SubResource("IceShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ice"]
+mesh = SubResource("IceMesh")
+
+[node name="Ramp" type="StaticBody3D" parent="."]
+position = Vector3(-40, 0.8, -80)
+rotation = Vector3(0.17, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Ramp"]
+shape = SubResource("RampShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ramp"]
+mesh = SubResource("RampMesh")
+
+[node name="DriverInput" type="Node" parent="." node_paths=PackedStringArray("vehicle")]
+script = ExtResource("input")
+vehicle = NodePath("../Vehicle")
+
+[node name="Vehicle" type="RigidBody3D" parent="."]
+script = ExtResource("vehicle")
+settings = ExtResource("coupe")
+surface_provider = SubResource("Surfaces")
+
+[node name="Shape" type="CollisionShape3D" parent="Vehicle"]
+position = Vector3(0, 0.7, 0)
+shape = SubResource("BodyShape")
+
+[node name="LowerBody" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 0.5, 0)
+mesh = SubResource("LowerBody")
+
+[node name="Cabin" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 0.95, 0.3)
+mesh = SubResource("Cabin")
+
+[node name="FrontLeft" type="Node3D" parent="Vehicle"]
+
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/FrontLeft"]
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("Tire")
+
+[node name="Spoke" type="MeshInstance3D" parent="Vehicle/FrontLeft"]
+mesh = SubResource("Spoke")
+
+[node name="FrontRight" type="Node3D" parent="Vehicle"]
+
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/FrontRight"]
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("Tire")
+
+[node name="Spoke" type="MeshInstance3D" parent="Vehicle/FrontRight"]
+mesh = SubResource("Spoke")
+
+[node name="RearLeft" type="Node3D" parent="Vehicle"]
+
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/RearLeft"]
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("Tire")
+
+[node name="Spoke" type="MeshInstance3D" parent="Vehicle/RearLeft"]
+mesh = SubResource("Spoke")
+
+[node name="RearRight" type="Node3D" parent="Vehicle"]
+
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/RearRight"]
+rotation = Vector3(0, 0, 1.5707964)
+mesh = SubResource("Tire")
+
+[node name="Spoke" type="MeshInstance3D" parent="Vehicle/RearRight"]
+mesh = SubResource("Spoke")
+
+[node name="WheelVisuals" type="Node" parent="Vehicle" node_paths=PackedStringArray("vehicle", "wheel_nodes")]
+script = ExtResource("visuals")
+vehicle = NodePath("..")
+wheel_nodes = [NodePath("../FrontLeft"), NodePath("../FrontRight"), NodePath("../RearLeft"), NodePath("../RearRight")]
+
+[node name="Camera3D" type="Camera3D" parent="Vehicle"]
+position = Vector3(0, 2.6, 6.5)
+rotation = Vector3(-0.2, 0, 0)
+fov = 65.0
