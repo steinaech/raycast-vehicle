@@ -17,6 +17,11 @@ const LATERAL_KEYS: Array[Vector3] = [
 
 ## Multiplies both curves. 1 is a sport tire on dry asphalt, 0.95 touring, 1.2 semi-slick.
 @export_range(0.1, 3.0, 0.005) var grip := 1.0
+## Multiplies the grip along the tire while the foot brake slows the vehicle. 1 is real, where
+## no road car stops much harder than 1 g; more gives arcade brakes. The extra force acts at the
+## height of the centre of mass, so it does not tip the vehicle onto its nose. The brakes need
+## the torque to use it.
+@export_range(1.0, 3.0, 0.05) var braking_grip := 1.0
 ## Grip along the tire over slip ratio, 0 (rolling) to 1 (locked or spinning on the spot).
 @export var longitudinal := curve_from_keys(LONGITUDINAL_KEYS)
 ## Grip across the tire over slip angle, 0 to 1 = 0 to 90 degrees.

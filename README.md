@@ -65,7 +65,7 @@ Read for HUD, sound and effects: `speed_forward`, `travel_speed`, `gear()`, `rpm
 | --- | --- |
 | `VehicleSettings` | Mass, centre of mass, air drag, speed limit, turning circle, brake torque, the axles and the drive |
 | `VehicleAxleSettings` | Position, track, wheels, springs, anti-roll bar, shares of drive and brakes, limited slip |
-| `VehicleTireSettings` | Grip curves and a grip multiplier |
+| `VehicleTireSettings` | Grip curves, a grip multiplier and extra grip for braking (arcade brakes) |
 | `CombustionDriveSettings` | Torque curve, rev range, engine braking, gear ratios and shift points |
 | `ElectricDriveSettings` | Torque, power, reduction |
 | `VehicleAssistSettings` | Steering, traction, drift and brakes, each from 0 (off) to 1 |
@@ -81,7 +81,8 @@ A new vehicle is easiest from the ground up:
    twentieth of the spring rate. `fit_mount_heights()` then makes a model stand as it was built.
 4. **Tires.** Pick a grip.
 5. **Drive.** Real torque, rev range and ratios.
-6. **Brakes.** Enough torque that the tires, not the brakes, set the limit.
+6. **Brakes.** Enough torque that the tires, not the brakes, set the limit. Real tires stop at
+   about 1 g; for harder, arcade braking raise the tires' `braking_grip` and the torque with it.
 7. **Assists last.** Judge the car with them off first.
 
 A vehicle taller than its tires can hold (track ÷ twice the height of the centre of mass below
