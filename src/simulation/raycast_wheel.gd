@@ -163,6 +163,15 @@ func reset_to_standstill() -> void:
 	_cornering_grip = 0.0
 
 
+## Stands and rolls without slip at a speed, for a vehicle that is moved along a path.
+func roll_along(speed: float) -> void:
+	is_grounded = true
+	spring_length = settings.mount_height - radius
+	forward_speed = speed
+	angular_velocity = speed / radius
+	shown_angular_velocity = angular_velocity
+
+
 ## Casts the ray, then works out spring force and the speeds the tire sees.
 func update_contact(vehicle: RaycastVehicle) -> void:
 	force_raycast_update()

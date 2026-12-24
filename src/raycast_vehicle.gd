@@ -11,6 +11,9 @@ extends RigidBody3D
 ## is on the ground under the standing vehicle. Mass, centre of mass, damping and the wheels
 ## come from the settings; wheels are created as RaycastWheel children.
 
+## The vehicle drives on new settings: on entering the scene and after apply_settings().
+signal settings_applied
+
 const AIR_DENSITY := 1.225
 ## km/h below the speed limit where the drive starts to fade.
 const SPEED_LIMIT_BAND := 2.0
@@ -40,12 +43,18 @@ var handbrake_input := 0.0
 var steer_input := 0.0
 ## Holds the undriven wheels with the brake and lets the driven ones spin, like a line lock.
 var burnout_input := 0.0
+## How far the engine revs before the gearbox shifts: 1 to the data sheet's shift points, 0 for
+## a driver in no hurry.
+var shift_urgency := 1.0
 
 ## Multipliers for damage, power-ups and the like.
 var drive_torque_scale := 1.0
 var tire_grip_scale := 1.0
 ## Off, the engine or motor stands still. Brakes and steering still work.
 var drive_enabled := true
+
+## Moved along a path by guide() instead of by its tires. Read only.
+var is_guided := false
 
 ## Readouts. Speed over the ground along the vehicle's axis, m/s.
 var speed_forward := 0.0
@@ -62,6 +71,7 @@ var axles: Array[VehicleAxle] = []
 ## Of the tire that peaks first, degrees.
 var peak_slip_angle := 1.0
 
+var _guide := VehicleGuide.new()
 var _steer_limiter := VehicleSteerLimiter.new()
 var _front_assists := VehicleAssistState.new()
 var _rear_assists := VehicleAssistState.new()
@@ -101,6 +111,7 @@ func apply_settings(new_settings: VehicleSettings) -> void:
 	_configure_axles()
 	_configure_drive()
 	_steer_limiter.configure(settings)
+	settings_applied.emit()
 
 
 ## Puts the vehicle somewhere else at a standstill.
@@ -110,6 +121,44 @@ func teleport(pose: Transform3D) -> void:
 	angular_velocity = Vector3.ZERO
 	reset_to_standstill()
 	reset_physics_interpolation()
+
+
+## Moves the vehicle along a path, for traffic: call it every physics step with where the
+## vehicle is, how fast it goes (m/s) and how that changes (m/s²). The tires do no work, so it
+## costs little, and the vehicle pushes what it meets as if it were immovable. Pedals, steering,
+## gears, revs and wheels follow the motion. release() makes it a free vehicle again.
+func guide(pose: Transform3D, speed: float, acceleration: float, delta: float) -> void:
+	var is_new := not is_guided
+	if is_new:
+		is_guided = true
+		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		freeze = true
+		reset_to_standstill()
+		set_physics_process(false)
+	global_transform = pose
+	speed_forward = speed
+	travel_speed = speed
+	acceleration_forward = acceleration
+	if axles.is_empty():
+		return
+	if is_new:
+		_guide.start(self)
+	else:
+		_guide.follow(self, delta)
+
+
+## Hands a guided vehicle back to its tires, moving at a velocity.
+func release(velocity: Vector3) -> void:
+	is_guided = false
+	freeze = false
+	linear_velocity = velocity
+	angular_velocity = Vector3.ZERO
+	set_physics_process(true)
+
+
+## Velocity of the vehicle, whatever moves it.
+func current_velocity() -> Vector3:
+	return -global_basis.z * speed_forward if is_guided else linear_velocity
 
 
 ## Forgets speeds, gear and assist states. Call it after stopping the body by hand.
@@ -395,6 +444,8 @@ func _side_grip() -> float:
 func _driven_average(speed_of: Callable) -> float:
 	if _drive_share_total <= 0.0:
 		return 0.0
+	if is_guided:
+		return speed_forward / wheels[0].radius
 	var sum := 0.0
 	for axle in axles:
 		if axle.is_driven():

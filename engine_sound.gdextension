@@ -1,0 +1,8 @@
+[configuration]
+
+entry_symbol = "engine_sound_init"
+compatibility_minimum = "4.8"
+
+[libraries]
+
+windows.x86_64 = "res://addons/raycast_vehicle/bin/engine_sound.windows.x86_64.dll"

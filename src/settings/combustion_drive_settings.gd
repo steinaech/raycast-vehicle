@@ -35,11 +35,26 @@ const TORQUE_KEYS: Array[Vector3] = [
 ## Keep it well below shift_up_rpm divided by the widest step between two gears.
 @export_range(500.0, 20000.0, 10.0, "suffix:rpm") var shift_down_rpm := 3000.0
 
+@export_group("Sound")
+## What the engine sounds like through a VehicleEngineSound. Does not change the driving.
+@export var sound: EngineSoundSettings
+
 
 static func _default_torque_curve() -> Curve:
 	var curve := VehicleTireSettings.curve_from_keys(TORQUE_KEYS)
 	curve.max_value = CURVE_MAX_SHARE
 	return curve
+
+
+## rpm at which the rev limiter starts to cut in.
+func limiter_rpm() -> float:
+	return max_rpm - CombustionDrive.LIMITER_BAND
+
+
+## How fast the wheels turn for the engine's speed in a gear, as a share of top gear.
+func top_gear_share(gear: int) -> float:
+	var ratio := reverse_ratio if gear < 0 else gear_ratios[clampi(gear, 1, gear_ratios.size()) - 1]
+	return gear_ratios[-1] / ratio
 
 
 func create_drive() -> VehicleDrive:

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://addons/raycast_vehicle/src/raycast_vehicle.gd" id="vehicle"]
 [ext_resource type="Script" path="res://addons/raycast_vehicle/src/components/vehicle_driver_input.gd" id="input"]
 [ext_resource type="Script" path="res://addons/raycast_vehicle/src/components/vehicle_wheel_visuals.gd" id="visuals"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/components/vehicle_engine_sound.gd" id="engine_sound"]
 [ext_resource type="Script" path="res://addons/raycast_vehicle/src/surfaces/group_surface_provider.gd" id="provider"]
 [ext_resource type="Script" path="res://addons/raycast_vehicle/src/surfaces/vehicle_surface.gd" id="surface"]
 [ext_resource type="Resource" path="res://addons/raycast_vehicle/presets/vehicles/sports_coupe.tres" id="coupe"]
@@ -188,6 +189,10 @@ mesh = SubResource("Spoke")
 script = ExtResource("visuals")
 vehicle = NodePath("..")
 wheel_nodes = [NodePath("../FrontLeft"), NodePath("../FrontRight"), NodePath("../RearLeft"), NodePath("../RearRight")]
+
+[node name="EngineSound" type="AudioStreamPlayer3D" parent="Vehicle" node_paths=PackedStringArray("vehicle")]
+script = ExtResource("engine_sound")
+vehicle = NodePath("..")
 
 [node name="Camera3D" type="Camera3D" parent="Vehicle"]
 position = Vector3(0, 2.6, 6.5)

@@ -30,13 +30,22 @@ func driveline_inertia() -> float:
 
 
 func simulate(vehicle: RaycastVehicle, _delta: float) -> float:
-	var motor_speed := absf(vehicle.driven_turning_speed()) * settings.gear_ratio
-	rpm = motor_speed * VehicleMath.RAD_PER_SEC_TO_RPM
+	rpm = _motor_speed(vehicle) * VehicleMath.RAD_PER_SEC_TO_RPM
+	throttle = absf(vehicle.throttle_input)
 	gear = REVERSE_GEAR if vehicle.travel_speed < -REVERSE_READOUT_SPEED else 1
-	var available := minf(settings.max_torque, settings.max_power_kw * WATTS_PER_KILOWATT / maxf(motor_speed, MIN_MOTOR_SPEED)) \
-		* settings.gear_ratio * vehicle.drive_torque_scale
+	var available := available_torque(vehicle)
 	var pull := vehicle.throttle_input * available if rpm < settings.max_rpm else 0.0
 	return _hold_speed_limit(vehicle, pull, available)
+
+
+func available_torque(vehicle: RaycastVehicle) -> float:
+	var power_limit := settings.max_power_kw * WATTS_PER_KILOWATT / maxf(_motor_speed(vehicle), MIN_MOTOR_SPEED)
+	return minf(settings.max_torque, power_limit) * settings.gear_ratio * vehicle.drive_torque_scale
+
+
+## rad/s
+func _motor_speed(vehicle: RaycastVehicle) -> float:
+	return absf(vehicle.driven_turning_speed()) * settings.gear_ratio
 
 
 func _hold_speed_limit(vehicle: RaycastVehicle, pull: float, available: float) -> float:
