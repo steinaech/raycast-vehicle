@@ -16,6 +16,9 @@ const VISUAL_STEER_SPEED := 200.0
 	set(value):
 		wheel_nodes = value
 		_remember_rest()
+## Further from the camera than this the wheels stop turning and springing, which saves time
+## with many vehicles. 0 keeps them going at any distance.
+@export_range(0.0, 500.0, 1.0, "suffix:m") var detail_distance := 0.0
 
 @export_group("Camber")
 ## Degrees with the spring fully compressed and fully extended. Positive leans the top out.
@@ -28,11 +31,18 @@ var _steer_angles := PackedFloat32Array()
 
 
 func _process(delta: float) -> void:
-	if not vehicle:
+	if not vehicle or _is_too_far():
 		return
 	var body_pose := vehicle.get_global_transform_interpolated()
 	for index in mini(wheel_nodes.size(), vehicle.wheels.size()):
 		_place_wheel(index, body_pose, delta)
+
+
+func _is_too_far() -> bool:
+	if detail_distance <= 0.0:
+		return false
+	var camera := get_viewport().get_camera_3d()
+	return camera != null and camera.global_position.distance_squared_to(vehicle.global_position) > detail_distance * detail_distance
 
 
 ## Roll last, about the steered and tilted axle; otherwise the wheel tumbles.

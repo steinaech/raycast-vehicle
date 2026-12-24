@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="EngineSoundSettings" format=3]
+
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/settings/engine_sound_settings.gd" id="sound"]
+[ext_resource type="Script" path="res://addons/raycast_vehicle/src/settings/engine_exhaust_section.gd" id="section"]
+
+[sub_resource type="Resource" id="Section1"]
+script = ExtResource("section")
+length = 1.6
+diameter = 0.062
+damping_frequency = 9000.0
+
+[sub_resource type="Resource" id="Section2"]
+script = ExtResource("section")
+length = 0.45
+diameter = 0.15
+damping_frequency = 3000.0
+passed_share = 0.93
+
+[sub_resource type="Resource" id="Section3"]
+script = ExtResource("section")
+length = 0.5
+damping_frequency = 8500.0
+
+[resource]
+resource_name = "Straight-six"
+script = ExtResource("sound")
+displacement = 3.0
+firing_angles = PackedFloat64Array(0.0, 120.0, 240.0, 360.0, 480.0, 600.0)
+bore_stroke_ratio = 1.01
+compression_ratio = 11.3
+flywheel_inertia = 0.17
+breathing = 1.1
+header_lengths = PackedFloat64Array(0.5, 0.52, 0.55, 0.51, 0.54, 0.56)
+header_diameter = 0.043
+exhaust_sections = Array[ExtResource("section")]([SubResource("Section1"), SubResource("Section2"), SubResource("Section3")])
+crackle = 0.35
+intake_level = 0.5
+shift_time = 0.16

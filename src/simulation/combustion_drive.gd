@@ -9,6 +9,8 @@ const DIRECTION_CHANGE_SPEED := 1.0
 const SHIFT_DELAY := 0.4
 ## The limiter takes the torque back over this many rpm.
 const LIMITER_BAND := 250.0
+## A driver in no hurry shifts at this share of the data sheet's shift points.
+const RELAXED_SHIFT_SHARE := 0.42
 ## Moving off, the clutch slips from this share of the rev range ...
 const LAUNCH_REV_SHARE := 0.3
 ## ... and has stopped slipping when the wheels turn the engine at this many times those revs.
@@ -44,15 +46,24 @@ func accept(new_settings: VehicleDriveSettings) -> bool:
 		return false
 	settings = new_settings
 	gear = mini(gear, settings.gear_ratios.size())
-	_picks_gear = true
+	match_speed()
 	return true
+
+
+func match_speed() -> void:
+	_picks_gear = true
 
 
 func reset_to_standstill() -> void:
 	gear = 1
 	rpm = settings.idle_rpm
+	throttle = 0.0
 	_shift_timer = 0.0
 	_is_at_limiter = false
+
+
+func available_torque(vehicle: RaycastVehicle) -> float:
+	return _full_throttle_torque(vehicle) * absf(_total_ratio())
 
 
 func driveline_inertia() -> float:
@@ -66,8 +77,22 @@ func simulate(vehicle: RaycastVehicle, delta: float) -> float:
 		_pick_gear_after_change(vehicle)
 		_shift(vehicle, delta)
 	var ratio := _total_ratio()
-	var throttle := clampf(vehicle.throttle_input * signf(ratio), 0.0, 1.0)
-	return (_engine_torque(vehicle, ratio, throttle, delta) - _engine_brake(vehicle, ratio)) * ratio
+	throttle = clampf(vehicle.throttle_input * signf(ratio), 0.0, 1.0)
+	return (_engine_torque(vehicle, ratio, delta) - _engine_brake(vehicle, ratio)) * ratio
+
+
+## At the crankshaft, at the engine's present speed.
+func _full_throttle_torque(vehicle: RaycastVehicle) -> float:
+	return settings.torque_curve.sample(inverse_lerp(settings.idle_rpm, settings.max_rpm, rpm)) \
+		* settings.max_torque * vehicle.drive_torque_scale
+
+
+func _shift_up_rpm(vehicle: RaycastVehicle) -> float:
+	return minf(settings.shift_up_rpm, settings.max_rpm) * _shift_share(vehicle)
+
+
+func _shift_share(vehicle: RaycastVehicle) -> float:
+	return lerpf(RELAXED_SHIFT_SHARE, 1.0, vehicle.shift_urgency)
 
 
 ## Gear times final drive, negative in reverse.
@@ -91,7 +116,7 @@ func _pick_gear_after_change(vehicle: RaycastVehicle) -> void:
 		return
 	var wheel_rpm := absf(vehicle.driven_rolling_speed()) * VehicleMath.RAD_PER_SEC_TO_RPM
 	gear = 1
-	while gear < settings.gear_ratios.size() and wheel_rpm * _total_ratio() > minf(settings.shift_up_rpm, settings.max_rpm):
+	while gear < settings.gear_ratios.size() and wheel_rpm * _total_ratio() > _shift_up_rpm(vehicle):
 		gear += 1
 
 
@@ -104,20 +129,19 @@ func _shift(vehicle: RaycastVehicle, delta: float) -> void:
 	# too, unless the driver asked for a slide.
 	var is_held_by_limiter := _is_at_limiter and vehicle.slide.drift_intent <= 0.0 \
 		and road_rpm * (1.0 + vehicle.driven_peak_slip()) > settings.max_rpm - LIMITER_BAND
-	if gear < settings.gear_ratios.size() and (road_rpm > minf(settings.shift_up_rpm, settings.max_rpm) or is_held_by_limiter):
+	if gear < settings.gear_ratios.size() and (road_rpm > _shift_up_rpm(vehicle) or is_held_by_limiter):
 		gear += 1
 		_shift_timer = SHIFT_DELAY
-	elif road_rpm < settings.shift_down_rpm and gear > 1:
+	elif road_rpm < settings.shift_down_rpm * _shift_share(vehicle) and gear > 1:
 		gear -= 1
 		_shift_timer = SHIFT_DELAY
 
 
 ## Torque through the clutch at the crankshaft, and the engine's new rpm.
-func _engine_torque(vehicle: RaycastVehicle, ratio: float, throttle: float, delta: float) -> float:
+func _engine_torque(vehicle: RaycastVehicle, ratio: float, delta: float) -> float:
 	rpm = clampf(rpm, settings.idle_rpm, settings.max_rpm)
 	_is_at_limiter = false
-	var torque := settings.torque_curve.sample(inverse_lerp(settings.idle_rpm, settings.max_rpm, rpm)) \
-		* settings.max_torque * vehicle.drive_torque_scale * throttle
+	var torque := _full_throttle_torque(vehicle) * throttle
 	var clutch := clampf(throttle / CLUTCH_CLOSED_THROTTLE, 0.0, 1.0)
 	var gearbox_rpm := absf(vehicle.driven_wheel_speed() * ratio) * VehicleMath.RAD_PER_SEC_TO_RPM
 	if clutch >= 1.0:

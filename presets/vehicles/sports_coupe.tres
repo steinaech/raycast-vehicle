@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://addons/raycast_vehicle/src/settings/vehicle_axle_settings.gd" id="axle"]
 [ext_resource type="Script" path="res://addons/raycast_vehicle/src/settings/combustion_drive_settings.gd" id="engine"]
 [ext_resource type="Resource" path="res://addons/raycast_vehicle/presets/tires/sport.tres" id="tire"]
+[ext_resource type="Resource" path="res://addons/raycast_vehicle/presets/engine_sounds/straight_six.tres" id="sound"]
 
 [sub_resource type="Resource" id="Front"]
 script = ExtResource("axle")
@@ -21,6 +22,7 @@ handbrake_share = 1.0
 
 [sub_resource type="Resource" id="StraightSix"]
 script = ExtResource("engine")
+sound = ExtResource("sound")
 
 [resource]
 resource_name = "Sports Coupe"

@@ -1,3 +1,6 @@
 # Godot
 .godot/
 *.tmp
+
+# Godot runs the engine sound library from this copy.
+bin/~*
