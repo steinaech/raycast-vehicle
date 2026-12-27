@@ -3,7 +3,8 @@ class_name VehicleDriverInput
 extends Node
 
 ## A player's controls for a RaycastVehicle. The brake reverses once the vehicle has stopped,
-## and both pedals together near a standstill make a burnout.
+## and throttle with the brake or the handbrake near a standstill makes a burnout. With the
+## handbrake, steering turns the burnout into a donut.
 ##
 ## A key is a switch, not a pedal: held, it would spin the wheels and lock the brakes. So a key
 ## builds up to what the tires pass on. Triggers and sticks go through unchanged. Steering has
@@ -13,6 +14,8 @@ extends Node
 
 const DIRECTION_CHANGE_SPEED := 1.0
 const BURNOUT_SPEED := 10.0 / VehicleMath.KMH_PER_METRE_PER_SECOND
+## Without the handbrake a burnout is over above this speed.
+const BURNOUT_END_SPEED := 20.0 / VehicleMath.KMH_PER_METRE_PER_SECOND
 const PRESSED := 0.05
 ## Stick or trigger travel that counts as using the controller.
 const ANALOG_ACTIVITY := 0.2
@@ -75,7 +78,7 @@ func _physics_process(delta: float) -> void:
 	var backward := _strength(brake_action)
 	vehicle.steer_input = _strength(steer_right_action) - _strength(steer_left_action)
 	vehicle.handbrake_input = _strength(handbrake_action)
-	_update_burnout(forward, backward)
+	_update_burnout(forward, backward, vehicle.handbrake_input)
 	vehicle.burnout_input = float(_is_burnout)
 
 	var drive := forward
@@ -90,19 +93,26 @@ func _physics_process(delta: float) -> void:
 	vehicle.brake_input = _ramp_brake(brake, delta)
 	if hold_at_standstill and is_zero_approx(drive) and is_zero_approx(brake) and absf(vehicle.speed_forward) < hold_speed:
 		vehicle.brake_input = 1.0
+	if _is_burnout and vehicle.handbrake_input > PRESSED:
+		# Held still going straight; steering lets the front roll, so the rear swings round it.
+		vehicle.brake_input = maxf(vehicle.brake_input, 1.0 - absf(vehicle.steer_input))
 
 
 func _strength(action: StringName) -> float:
 	return Input.get_action_strength(action) if enabled else 0.0
 
 
-## Both pedals near a standstill start it. The brake may then be let go; it lasts as long as
-## the throttle stays down.
-func _update_burnout(forward: float, backward: float) -> void:
-	var both := forward > PRESSED and backward > PRESSED
-	if both and absf(vehicle.travel_speed) < BURNOUT_SPEED:
+## Throttle with the brake or handbrake near a standstill starts it. With the handbrake held it
+## lasts as long as the throttle stays down, however fast the donut gets. Without, it ends once
+## the vehicle drives off, so a later handbrake pull locks the rear as usual.
+func _update_burnout(forward: float, backward: float, handbrake: float) -> void:
+	var speed := vehicle.current_velocity().length()
+	var is_held := backward > PRESSED or handbrake > PRESSED
+	if forward <= PRESSED:
+		_is_burnout = false
+	elif is_held and speed < BURNOUT_SPEED:
 		_is_burnout = true
-	elif both or forward <= PRESSED:
+	elif backward > PRESSED or (handbrake <= PRESSED and speed > BURNOUT_END_SPEED):
 		_is_burnout = false
 
 

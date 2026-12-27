@@ -48,6 +48,8 @@ var steer_angle := 0.0
 ## Set by the surface provider in every step.
 var surface_id := &""
 var surface_grip := 1.0
+## Multiplier on the tire's grip, set by the vehicle before each contact.
+var grip_scale := 1.0
 var surface_rolling_resistance := 0.0
 
 ## Readouts.
@@ -244,7 +246,7 @@ func _read_surface(vehicle: RaycastVehicle, collider: Object) -> void:
 	surface_rolling_resistance = 0.0
 	if vehicle.surface_provider:
 		vehicle.surface_provider.apply_to(self, collider, contact_point)
-	_grip_factor = maxf(settings.tire.grip * surface_grip * vehicle.tire_grip_scale, MIN_GRIP)
+	_grip_factor = maxf(settings.tire.grip * surface_grip * vehicle.tire_grip_scale * grip_scale, MIN_GRIP)
 	_longitudinal_peak_grip = settings.tire.longitudinal_peak * _grip_factor
 	_lateral_peak_grip = settings.tire.lateral_peak * _grip_factor
 

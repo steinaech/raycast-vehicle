@@ -19,6 +19,9 @@ const AIR_DENSITY := 1.225
 const SPEED_LIMIT_BAND := 2.0
 ## In an all-wheel-drive burnout the drive moves to this rear share.
 const BURNOUT_REAR_SHARE := 0.7
+## Grip left to the spinning tires in a burnout on the handbrake, so that even a weak engine
+## breaks them loose and keeps them spinning.
+const BURNOUT_GRIP := 0.35
 ## A vehicle moving backwards faster than this and further off its axis than the tangent below
 ## (30 degrees) slides with its tail swung round; it is not reversing.
 const SLIDE_SPEED := 2.0
@@ -340,7 +343,8 @@ func _steer_and_touch_ground(delta: float) -> void:
 		axle.steer(steer, settings.min_turn_radius(), settings.turn_center)
 		if assist > 0.0:
 			axle.limit_steer(self, (1.0 - slide.drift_intent) * assist, slide.counter_steer * assist, closing)
-		axle.update_contacts(self)
+		var burnout_grip := lerpf(1.0, BURNOUT_GRIP, burnout_input * handbrake_input) if _spins_in_burnout(axle) else 1.0
+		axle.update_contacts(self, burnout_grip)
 
 
 func _update_drive_torque(delta: float) -> void:
@@ -371,12 +375,10 @@ func _simulate_axles(delta: float) -> void:
 	var inertia_at_wheels := drive.driveline_inertia() if drive else 0.0
 	for axle in axles:
 		var drive_share := _drive_weight(axle) / _drive_share_total if _drive_share_total > 0.0 else 0.0
-		# A burnout spins the driven rear, or the front of a front-wheel drive; the brakes hold the rest.
-		var spins_in_burnout := axle.is_driven() and (axle.is_rear or not _has_driven_rear())
-		var brake := brake_input * (1.0 - burnout_input) if spins_in_burnout else brake_input
+		var brake_share := 1.0 - burnout_input if _spins_in_burnout(axle) else 1.0
 		axle.simulate(self, _drive_torque * drive_share, inertia_at_wheels * drive_share,
-			settings.max_brake_torque * brake * axle.settings.brake_share,
-			settings.max_handbrake_torque * _handbrake * axle.settings.handbrake_share,
+			settings.max_brake_torque * brake_input * brake_share * axle.settings.brake_share,
+			settings.max_handbrake_torque * _handbrake * brake_share * axle.settings.handbrake_share,
 			_rear_assists if axle.is_rear else _front_assists, delta)
 
 
@@ -410,6 +412,12 @@ func _update_speed(delta: float) -> void:
 	var planar_speed := Vector2(sideways, forward).length()
 	if forward < 0.0 and planar_speed >= SLIDE_SPEED and absf(sideways) > -forward * BACKWARDS_TOLERANCE:
 		travel_speed = planar_speed
+
+
+## A burnout spins the driven rear, or the front of a front-wheel drive; foot brake and handbrake
+## hold the rest.
+func _spins_in_burnout(axle: VehicleAxle) -> bool:
+	return axle.is_driven() and (axle.is_rear or not _has_driven_rear())
 
 
 func _has_driven_rear() -> bool:

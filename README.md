@@ -49,7 +49,7 @@ Write the inputs in every physics tick, from a node above the vehicle:
 | `brake_input` | 0 to 1 | |
 | `handbrake_input` | 0 to 1 | |
 | `steer_input` | −1 to 1 | 1 is full right. The curvature of the turn, not a wheel angle |
-| `burnout_input` | 0 to 1 | Frees the driven wheels and holds the others with the brake |
+| `burnout_input` | 0 to 1 | Frees the driven wheels from brake and handbrake, which hold the others |
 | `shift_urgency` | 0 to 1 | 1 shifts at the data sheet's revs, 0 early, like a driver in no hurry |
 
 Useful while playing:

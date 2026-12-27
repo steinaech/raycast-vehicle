@@ -85,7 +85,10 @@ func limit_steer(vehicle: RaycastVehicle, strength: float, counter_steer_strengt
 	_limit_wheel_steer(right, vehicle, strength, counter_steer_strength, closing)
 
 
-func update_contacts(vehicle: RaycastVehicle) -> void:
+## grip_scale multiplies the grip of both tires.
+func update_contacts(vehicle: RaycastVehicle, grip_scale: float) -> void:
+	left.grip_scale = grip_scale
+	right.grip_scale = grip_scale
 	left.update_contact(vehicle)
 	right.update_contact(vehicle)
 	var anti_roll := (left.compression() - right.compression()) * settings.anti_roll_rate
