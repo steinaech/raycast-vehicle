@@ -128,8 +128,9 @@ func teleport(pose: Transform3D) -> void:
 
 ## Moves the vehicle along a path, for traffic: call it every physics step with where the
 ## vehicle is, how fast it goes (m/s) and how that changes (m/s²). The tires do no work, so it
-## costs little, and the vehicle pushes what it meets as if it were immovable. Pedals, steering,
-## gears, revs and wheels follow the motion. release() makes it a free vehicle again.
+## costs little, and the vehicle pushes what it meets as if it were immovable. Set steer_input,
+## throttle_input and brake_input as on its tires. They don't move it, but the front wheels, the
+## engine and its sound follow them. release() makes it a free vehicle again.
 func guide(pose: Transform3D, speed: float, acceleration: float, delta: float) -> void:
 	var is_new := not is_guided
 	if is_new:

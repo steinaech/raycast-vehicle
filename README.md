@@ -57,8 +57,10 @@ Useful while playing:
 - `apply_settings(settings)` changes parts on a moving car; speed, gear and wheel spin carry on.
 - `teleport(pose)` moves it and stops it.
 - `guide(pose, speed, acceleration, delta)`, called every physics step, moves it along a path
-  instead of on its tires, which is cheap enough for heavy traffic. Pedals, steering, gears, revs
-  and wheels follow the motion, so sound and visuals keep working. `is_guided` tells.
+  instead of on its tires, which is cheap enough for heavy traffic. Set `steer_input`,
+  `throttle_input` and `brake_input` yourself, as on its tires: they don't move the vehicle, but
+  its front wheels, engine and sound follow them. (Before 0.5.0 it worked them out from the
+  motion.) `is_guided` tells.
 - `release(velocity)` puts a guided vehicle back on its tires, for instance after a hit.
 - `current_velocity()` is right whichever moves it.
 - `drive_torque_scale` and `tire_grip_scale` are multipliers for damage or power-ups.
