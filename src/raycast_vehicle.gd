@@ -13,6 +13,8 @@ extends RigidBody3D
 
 ## The vehicle drives on new settings: on entering the scene and after apply_settings().
 signal settings_applied
+## guide() took the vehicle over from its tires, or release() gave it back.
+signal guided_changed(guided: bool)
 
 const AIR_DENSITY := 1.225
 ## km/h below the speed limit where the drive starts to fade.
@@ -139,6 +141,7 @@ func guide(pose: Transform3D, speed: float, acceleration: float, delta: float) -
 		freeze = true
 		reset_to_standstill()
 		set_physics_process(false)
+		guided_changed.emit(true)
 	global_transform = pose
 	speed_forward = speed
 	travel_speed = speed
@@ -158,6 +161,7 @@ func release(velocity: Vector3) -> void:
 	linear_velocity = velocity
 	angular_velocity = Vector3.ZERO
 	set_physics_process(true)
+	guided_changed.emit(false)
 
 
 ## Velocity of the vehicle, whatever moves it.

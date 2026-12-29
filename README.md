@@ -66,6 +66,9 @@ Useful while playing:
 - `drive_torque_scale` and `tire_grip_scale` are multipliers for damage or power-ups.
 - `drive_enabled = false` stops the engine; brakes and steering still work.
 - The signal `settings_applied` fires after every `apply_settings()`.
+- The signal `guided_changed(guided)` fires when `guide()` takes over and when `release()` hands
+  back. Switch off effects that only make sense on tires there.
+- Physics interpolation is supported; the wheel visuals follow the smoothed body.
 
 Read for HUD, sound and effects: `speed_forward`, `travel_speed`, `gear()`, `rpm()`,
 `drive.throttle`, `slide.slide_angle`, and for each of `wheels`: `is_grounded`, `contact_point`, `contact_normal`,

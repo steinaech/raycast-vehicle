@@ -38,6 +38,12 @@ func _ready() -> void:
 		# Without a contact to report, the engine does not count them. The wheels are rays, so
 		# any contact is the bodywork touching something.
 		vehicle.max_contacts_reported = maxi(vehicle.max_contacts_reported, 1)
+		vehicle.guided_changed.connect(_on_guided_changed)
+		_on_guided_changed(vehicle.is_guided)
+
+
+func _on_guided_changed(guided: bool) -> void:
+	set_physics_process(not guided)
 
 
 func _physics_process(delta: float) -> void:
