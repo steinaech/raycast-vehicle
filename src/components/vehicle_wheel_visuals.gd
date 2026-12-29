@@ -33,7 +33,7 @@ var _steer_angles := PackedFloat32Array()
 func _process(delta: float) -> void:
 	if not vehicle or _is_too_far():
 		return
-	var body_pose := vehicle.get_global_transform_interpolated()
+	var body_pose := vehicle.global_transform
 	for index in mini(wheel_nodes.size(), vehicle.wheels.size()):
 		_place_wheel(index, body_pose, delta)
 
@@ -62,5 +62,8 @@ func _remember_rest() -> void:
 	_rest_bases.clear()
 	for node in wheel_nodes:
 		_rest_bases.append(node.basis if node else Basis.IDENTITY)
+		if node:
+			# Placed every frame, relative to a body that the engine already smooths.
+			node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_spin_angles.resize(wheel_nodes.size())
 	_steer_angles.resize(wheel_nodes.size())
